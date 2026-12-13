@@ -1,6 +1,6 @@
-# ChessPrep — website
+# OpeningPrep — website
 
-The browser part of **ChessPrep**, a tool to prepare for a chess opponent: their opening tree from Lichess or Chess.com, master games, your own repertoire and Stockfish, side by side.
+The browser part of **OpeningPrep**, a tool to prepare for a chess opponent: their opening tree from Lichess or Chess.com, master games, your own repertoire and Stockfish, side by side.
 
 This repository contains the website (frontend) only. It is published because it includes software licensed under the GNU GPL v3 (the [chessground](https://github.com/lichess-org/chessground) board and the [Stockfish](https://github.com/official-stockfish/Stockfish) engine), and is itself available under the **GPL-3.0-or-later** licence: see [LICENSE](LICENSE).
 

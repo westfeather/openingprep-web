@@ -14,7 +14,7 @@ import AdSlot from './components/AdSlot'
 import { buildTree, movesAt, type PreparedGame } from './lib/tree'
 import { fetchMasters, fetchMastersInfo, type MastersInfo } from './lib/api'
 import type { Color, Game, MoveStat, Speed } from './lib/types'
-import { ADS_ENABLED, BUY_ME_A_COFFEE_URL, SITE_NAME } from './config'
+import { ADS_ENABLED, SITE_NAME, SUPPORT_URL } from './config'
 
 /** Reopens Google's consent message (when ads run with Google's certified consent tool). */
 function openPrivacySettings() {
@@ -212,7 +212,7 @@ export default function App() {
           {ADS_ENABLED && (
             <button className="link-button" onClick={openPrivacySettings}>{t('footer.privacySettings')}</button>
           )}
-          <a className="coffee" href={BUY_ME_A_COFFEE_URL} target="_blank" rel="noreferrer">☕ {t('support')}</a>
+          <a className="support" href={SUPPORT_URL} target="_blank" rel="noreferrer">🍺 {t('support')}</a>
         </nav>
       </header>
 

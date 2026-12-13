@@ -4,7 +4,7 @@ import { initReactI18next } from 'react-i18next'
 
 const en = {
   tagline: 'Prepare for your next opponent',
-  support: 'Buy me a coffee',
+  support: 'Buy me a beer',
   search: {
     title: 'Opponent',
     opponentPlays: 'Opponent plays',
@@ -44,7 +44,7 @@ const en = {
     noGames: 'No games from this position.',
     loading: 'Loading…',
     loadFirst: 'Load an opponent to see their moves.',
-    mastersMissing: 'The masters database has not been built yet. Run import_masters.bat in the ChessPrep folder.',
+    mastersMissing: 'The masters database has not been built yet. Run import_masters.bat in the project folder.',
     mastersInfo: '{{count}} OTB games · {{elo}}+ · {{from}}–{{to}} · ',
     mastersSource: 'Lichess broadcasts, CC BY-SA',
     toMove: '{{side}} to move',

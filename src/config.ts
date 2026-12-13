@@ -1,6 +1,6 @@
 // Site-wide settings. Change these before going live.
-export const SITE_NAME = 'ChessPrep'
-export const BUY_ME_A_COFFEE_URL = 'https://www.buymeacoffee.com/YOUR_NAME' // TODO: your own page
+export const SITE_NAME = 'OpeningPrep'
+export const SUPPORT_URL = 'https://ko-fi.com/rinyw' // the "Buy me a beer" button
 export const ADS_ENABLED = false // switch on once AdSense (or another network) has approved the site
 export const ENGINE_URL = '/stockfish/stockfish-19-lite-single.js'
 export const ENGINE_MAX_DEPTH = 22
@@ -12,5 +12,5 @@ export const OPERATOR_NAME = 'Riny'                    // who runs the site (the
 export const CONTACT_EMAIL = 'westfeather1@gmail.com'  // where people can reach you about privacy
 export const HOSTING_PROVIDER = 'STRATO AG (Germany)'
 /** Where the website's source code is published (needed because it includes GPL-licensed software). */
-export const SOURCE_CODE_URL = 'https://github.com/westfeather/chessprep-web' // make the repository public before sharing the site
+export const SOURCE_CODE_URL = 'https://github.com/westfeather/openingprep-web' // make the repository public before sharing the site
 export const PRIVACY_LAST_UPDATED = '2026-12-13'

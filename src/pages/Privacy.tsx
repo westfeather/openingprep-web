@@ -95,7 +95,7 @@ export default function Privacy() {
 
       <h2>Links to other sites</h2>
       <p>
-        The site links to other sites, such as Lichess, Chess.com and Buy Me a Coffee. Their own privacy policies apply
+        The site links to other sites, such as Lichess, Chess.com and Ko-fi. Their own privacy policies apply
         there.
       </p>
 

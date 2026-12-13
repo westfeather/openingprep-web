@@ -29,11 +29,11 @@ button, input, select { font: inherit; color: inherit; }
 .brand { display: flex; align-items: baseline; gap: 10px; }
 .brand strong { font-size: 20px; }
 .logo { font-size: 24px; color: var(--accent); }
-.coffee {
+.support {
   background: #ffdd00; color: #1a1a1a; text-decoration: none; font-weight: 600;
   padding: 8px 14px; border-radius: 8px;
 }
-.coffee:hover { filter: brightness(0.95); }
+.support:hover { filter: brightness(0.95); }
 
 /* Ads: fixed sizes so the page never jumps */
 .ad {
@@ -252,8 +252,8 @@ textarea { background: var(--panel-2); border: 1px solid var(--border); border-r
 
 /* Header links */
 .header-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
-.header-links > a:not(.coffee) { color: var(--muted); text-decoration: none; }
-.header-links > a:not(.coffee):hover { color: var(--text); }
+.header-links > a:not(.support) { color: var(--muted); text-decoration: none; }
+.header-links > a:not(.support):hover { color: var(--text); }
 a.brand { color: var(--text); text-decoration: none; }
 
 /* Privacy and credits pages */

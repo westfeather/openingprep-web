@@ -164,11 +164,17 @@ export function repertoireAt(index: RepertoireIndex, fen: string): RepertoireMov
 
 // ---------------------------------------------------------------- storage (in this browser)
 
-const STORAGE_KEY = 'chessprep.repertoires.v1'
+const STORAGE_KEY = 'openingprep.repertoires.v1'
+const OLD_STORAGE_KEY = 'chessprep.repertoires.v1' // from before the rename to OpeningPrep
 
 export function loadRepertoires(): Repertoire[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    let raw = localStorage.getItem(STORAGE_KEY)
+    if (raw === null && (raw = localStorage.getItem(OLD_STORAGE_KEY)) !== null) {
+      // Move repertoires saved under the old name
+      localStorage.setItem(STORAGE_KEY, raw)
+      localStorage.removeItem(OLD_STORAGE_KEY)
+    }
     return raw ? (JSON.parse(raw) as Repertoire[]) : []
   } catch {
     return []

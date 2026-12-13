@@ -41,7 +41,7 @@ export async function streamGames(
         if (err instanceof SiteError) throw new Error(err.message)
         throw err
       }
-      console.info(`[ChessPrep] ${site} not reachable from the browser (${err.message}); loading via the server.`)
+      console.info(`[OpeningPrep] ${site} not reachable from the browser (${err.message}); loading via the server.`)
     }
   }
   return streamGamesViaServer(site, username, period, since, speeds, color, onBatch, signal)
