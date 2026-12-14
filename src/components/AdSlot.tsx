@@ -7,12 +7,13 @@ interface Props {
 }
 
 // Reserves a fixed space for an ad so the layout doesn't jump when ads load.
-// When ADS_ENABLED is true, replace the placeholder with your ad network's snippet.
+// Shows nothing at all while ADS_ENABLED is false; once it's true, put your ad network's snippet in here.
 export default function AdSlot({ variant }: Props) {
   const { t } = useTranslation()
+  if (!ADS_ENABLED) return null
   return (
     <div className={`ad ad-${variant}`} data-ad-slot={variant}>
-      {!ADS_ENABLED && <span>{t('ad')}</span>}
+      <span className="ad-label">{t('ad')}</span>
     </div>
   )
 }

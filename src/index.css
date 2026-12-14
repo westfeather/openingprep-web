@@ -265,3 +265,6 @@ a.brand { color: var(--text); text-decoration: none; }
 .legal-body li { margin-bottom: 8px; }
 .back-link { color: var(--muted); text-decoration: none; font-size: 14px; }
 .back-link:hover { color: var(--text); }
+
+/* Without ads the right column has room for taller move tables */
+.no-ads .column .moves-wrap { height: max(100px, calc((100vh - 340px) / 3)); }

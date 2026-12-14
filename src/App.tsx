@@ -199,7 +199,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${ADS_ENABLED ? '' : 'no-ads'}`}>
       <header className="header">
         <div className="brand">
           <span className="logo">♞</span>
