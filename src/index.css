@@ -268,3 +268,76 @@ a.brand { color: var(--text); text-decoration: none; }
 
 /* Without ads the right column has room for taller move tables */
 .no-ads .column .moves-wrap { height: max(100px, calc((100vh - 340px) / 3)); }
+
+/* Arrows + Stockfish switches side by side */
+.toggles { display: flex; gap: 8px; }
+.toggles .engine-toggle { flex: 1; min-width: 0; padding: 7px 12px; gap: 10px; }
+.toggles .engine-toggle-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Column title with a filter on the right */
+.column-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.column-head h3 { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elo-select { padding: 2px 6px; font-size: 12px; }
+
+/* Phone tabs: hidden on larger screens */
+.mobile-tabs { display: none; }
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 760px) {
+  .app { padding: 0 8px 12px; }
+  .header { padding: 6px 0 8px; gap: 8px; }
+  .brand strong { font-size: 17px; }
+  .header-links { gap: 10px; font-size: 12px; }
+  .support { padding: 6px 10px; }
+  .support-text { display: none; }
+  .header-links > a:not(.support) { white-space: nowrap; }
+  .tagline { display: none; }
+  .engine-toggle-state { display: none; }
+  .toggles .engine-toggle { padding: 8px 12px; }
+
+  /* Board on top, then the switches, the tabs and one panel at a time */
+  .layout { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .center { order: 1; width: 100%; max-width: none; }
+  .right { order: 2; display: contents; }
+  .toggles { order: 2; }
+  .mobile-tabs { order: 3; display: flex; gap: 4px; position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 4px 0; }
+  .mobile-tabs button { flex: 1; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 9px 4px; font-size: 13px; }
+  .mobile-tabs button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .m-panel { order: 4; display: none; }
+  .tab-search .m-search, .tab-opponent .m-opponent, .tab-masters .m-masters, .tab-repertoire .m-repertoire { display: block; }
+  .left.m-search { display: none; }
+  .tab-search .left.m-search { display: flex; }
+  .ad { display: none; }
+
+  /* Move lists: grow with their content, scroll inside when long */
+  .column .moves-wrap, .no-ads .column .moves-wrap { height: auto; min-height: 120px; max-height: 55vh; }
+  .moves td { padding: 9px 6px; }
+
+  .nav button { padding: 10px; font-size: 17px; }
+  .board-row { gap: 4px; }
+  .evalbar-v { flex-basis: 16px; }
+  input, select { font-size: 16px; } /* stops iPhones zooming in on the field */
+}
+
+/* Arrows on/off per column */
+.arrow-toggle {
+  flex-shrink: 0; font-size: 12px; padding: 3px 9px; border-radius: 999px; cursor: pointer;
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+}
+.arrow-toggle.on { border-color: var(--accent); color: var(--accent); background: rgba(129, 182, 76, 0.12); }
+
+/* Site buttons + masters player suggestions */
+.segmented.sites { width: 100%; }
+.segmented.sites button { flex: 1; }
+.search-box { position: relative; display: flex; flex-direction: column; }
+.suggestions {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; margin: 0; padding: 4px;
+  list-style: none; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); max-height: 320px; overflow-y: auto;
+}
+.suggestions li { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.suggestions li.active { background: var(--panel-2); }
+.suggestions li.hint { cursor: default; font-size: 12px; }
+.s-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-detail { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.segmented.sites button + button { border-left: 0; }

@@ -10,7 +10,7 @@ export default function Privacy() {
 
       <p>
         {SITE_NAME} helps chess players prepare for an opponent. We collect as little as possible: no accounts, no
-        tracking, no analytics. This page explains exactly what happens with your data.
+        cookies, no tracking across sites, only anonymous visitor statistics. This page explains exactly what happens with your data.
       </p>
 
       <h2>Who is responsible</h2>
@@ -54,6 +54,16 @@ export default function Privacy() {
         problems; they don't contain IP addresses.
       </p>
 
+      <h3>Visitor statistics</h3>
+      <p>
+        To see how many people use the site and which features they use, we count visits and a few actions (for
+        example: which site and time controls were chosen, or that the engine was switched on) with{' '}
+        <a href="https://umami.is" target="_blank" rel="noreferrer">Umami</a>, which runs on our own server. It uses no
+        cookies and stores nothing in your browser. Your IP address is used only for a moment to work out your country
+        and is not stored; visits can't be linked to you or followed across other websites. We never record usernames
+        you look up. The statistics are only for us and are not shared with anyone.
+      </p>
+
       <h2>Cookies</h2>
       {ADS_ENABLED ? (
         <p>
@@ -81,7 +91,7 @@ export default function Privacy() {
       <h2>Legal basis</h2>
       <p>
         Processing your IP address and lookups is necessary to provide the service you ask for, and is based on our
-        legitimate interest in running the site securely (Article 6(1)(f) GDPR).
+        legitimate interest in running the site securely and improving it with anonymous statistics (Article 6(1)(f) GDPR).
         {ADS_ENABLED && ' Advertising cookies are only used with your consent (Article 6(1)(a) GDPR).'}
       </p>
 

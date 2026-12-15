@@ -14,9 +14,53 @@ import AdSlot from './components/AdSlot'
 import { buildTree, movesAt, type PreparedGame } from './lib/tree'
 import { fetchMasters, fetchMastersInfo, type MastersInfo } from './lib/api'
 import type { Color, Game, MoveStat, Speed } from './lib/types'
+import { track } from './lib/analytics'
+import { engineArrows, moveArrows } from './lib/arrows'
 import { ADS_ENABLED, SITE_NAME, SUPPORT_URL } from './config'
 
 /** Reopens Google's consent message (when ads run with Google's certified consent tool). */
+/** A setting remembered in this browser. */
+function useStoredState<T>(key: string, initial: T): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(key)
+      return raw === null ? initial : (JSON.parse(raw) as T)
+    } catch {
+      return initial
+    }
+  })
+  const set = useCallback((v: T) => {
+    setValue(v)
+    try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* storage blocked: just don't remember */ }
+  }, [key])
+  return [value, set]
+}
+
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation()
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`engine-toggle ${on ? 'on' : ''}`} onClick={() => onChange(!on)}>
+      <span className="engine-toggle-label">{label}</span>
+      <span className="engine-toggle-track"><span className="engine-toggle-knob" /></span>
+      <span className="engine-toggle-state">{on ? t('engine.onShort') : t('engine.offShort')}</span>
+    </button>
+  )
+}
+
+const MASTERS_LIMITS = [2000, 2200, 2400]
+type MobileTab = 'search' | 'opponent' | 'masters' | 'repertoire'
+
+/** Small on/off button for the arrows of one column. */
+function ArrowToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useTranslation()
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`arrow-toggle ${on ? 'on' : ''}`}
+            title={t('engine.arrowsHint')} onClick={() => onChange(!on)}>
+      <span aria-hidden>↗</span> {t('engine.arrows')}
+    </button>
+  )
+}
+
 function openPrivacySettings() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any
@@ -35,7 +79,7 @@ export default function App() {
 
   // Filters
   const [opponentColor, setOpponentColor] = useState<Color>('white')
-  const [speeds, setSpeeds] = useState<Set<Speed>>(new Set(['bullet', 'blitz', 'rapid', 'classical']))
+  const [speeds, setSpeeds] = useState<Set<Speed>>(new Set(['blitz', 'rapid']))
 
   // Board state: the line played from the start position, and how far along it we are
   const [line, setLine] = useState<string[]>([])
@@ -44,6 +88,13 @@ export default function App() {
   const [bestMoves, setBestMoves] = useState<string[]>([])
   const [engineOn, setEngineOn] = useState(false)
   const [evalInfo, setEvalInfo] = useState<EngineInfo>()
+  const [opponentArrows, setOpponentArrows] = useStoredState('openingprep.arrows.opponent', true)
+  const [repArrows, setRepArrows] = useStoredState('openingprep.arrows.repertoire', true)
+  const [storedMinElo, setMastersMinElo] = useStoredState('openingprep.mastersMinElo', 2000)
+  // Only these limits are offered; an older choice (e.g. 2300) falls back to the one below it
+  const mastersMinElo = [...MASTERS_LIMITS].reverse().find((l) => l <= storedMinElo) ?? MASTERS_LIMITS[0]
+  // Phones show one panel at a time under the board
+  const [mobileTab, setMobileTab] = useState<MobileTab>('search')
 
   // Positions are worked out in a background worker; loadId drops results from an earlier load.
   const worker = useRef<Worker | null>(null)
@@ -68,6 +119,7 @@ export default function App() {
     setOpponent(name)
     setLine([])
     setPly(0)
+    if (name) setMobileTab('opponent')
   }, [])
 
   const onGames = useCallback((more: Game[]) => {
@@ -79,7 +131,8 @@ export default function App() {
   const filtered = useMemo(() => {
     const name = opponent?.toLowerCase()
     return games.filter(({ game: g }) => {
-      if (!speeds.has(g.speed)) return false
+      // Masters games are over-the-board: the time-control filter is for online games
+      if (g.source !== 'broadcast' && !speeds.has(g.speed)) return false
       if (name) {
         const side = opponentColor === 'white' ? g.white : g.black
         if (side.toLowerCase() !== name) return false
@@ -137,7 +190,7 @@ export default function App() {
 
   // Masters column: what the database contains, and the moves in the current position
   const [mastersInfo, setMastersInfo] = useState<MastersInfo | null>(null)
-  const [mastersData, setMastersData] = useState<{ fen: string; moves: MoveStat[] } | null>(null)
+  const [mastersData, setMastersData] = useState<{ key: string; moves: MoveStat[] } | null>(null)
   const mastersCache = useRef(new Map<string, MoveStat[]>())
 
   useEffect(() => {
@@ -146,26 +199,31 @@ export default function App() {
 
   useEffect(() => {
     if (!mastersInfo?.available) return
-    const cached = mastersCache.current.get(fen)
+    const key = `${mastersMinElo}|${fen}`
+    const cached = mastersCache.current.get(key)
     if (cached) {
-      setMastersData({ fen, moves: cached })
+      setMastersData({ key, moves: cached })
       return
     }
     const controller = new AbortController()
-    fetchMasters(fen, controller.signal)
+    fetchMasters(fen, mastersMinElo, controller.signal)
       .then((moves) => {
-        mastersCache.current.set(fen, moves)
-        setMastersData({ fen, moves })
+        mastersCache.current.set(key, moves)
+        setMastersData({ key, moves })
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [fen, mastersInfo])
+  }, [fen, mastersInfo, mastersMinElo])
+  const mastersKey = `${mastersMinElo}|${fen}`
+  // An older database (still being rebuilt on the server) has no rating bands yet
+  const bands = mastersInfo?.bands && Object.keys(mastersInfo.bands).length ? mastersInfo.bands : null
+  const minElo = bands ? mastersMinElo : (mastersInfo?.min_elo ?? 2000)
 
   const mastersSubtitle = mastersInfo?.available ? (
     <>
       {t('columns.mastersInfo', {
-        count: mastersInfo.games?.toLocaleString(),
-        elo: mastersInfo.min_elo,
+        count: (bands?.[String(minElo)] ?? mastersInfo.games)?.toLocaleString(),
+        elo: minElo,
         from: mastersInfo.first_date?.slice(0, 4),
         to: mastersInfo.last_date?.slice(0, 4),
       })}
@@ -177,7 +235,7 @@ export default function App() {
   const [repertoires, setRepertoires] = useState<Repertoire[]>(loadRepertoires)
   const [managing, setManaging] = useState(false)
   const repIndex = useMemo(() => buildIndex(repertoires), [repertoires])
-  const repMoves = repertoireAt(repIndex, fen)
+  const repMoves = useMemo(() => repertoireAt(repIndex, fen), [repIndex, fen])
   const updateRepertoires = useCallback((reps: Repertoire[]) => {
     if (!saveRepertoires(reps)) window.alert(t('rep.storageFull'))
     setRepertoires(reps)
@@ -185,11 +243,17 @@ export default function App() {
   // When it's the opponent's turn in your repertoire, mark which of their moves you're prepared for
   const prepared = repMoves.some((m) => !m.yours) ? new Set(repMoves.filter((m) => !m.yours).map((m) => m.san)) : null
 
-  const opponentMoves = movesAt(tree, fen)
+  const opponentMoves = useMemo(() => movesAt(tree, fen), [tree, fen])
+  const shapes = useMemo(() => [
+    // Your book moves only when it's your turn (the moves you prepared for the opponent are not drawn)
+    ...moveArrows(fen, opponentArrows ? opponentMoves : [], repArrows ? repMoves.filter((m) => m.yours).map((m) => m.san) : []),
+    ...(engineOn ? engineArrows(bestMoves) : []),
+  ], [opponentArrows, repArrows, engineOn, fen, opponentMoves, repMoves, bestMoves])
   const [, turn, , , , fullmove] = fen.split(' ')
   const moveNumber = turn === 'w' ? `${fullmove}.` : `${fullmove}…`
   // You sit on the other side of the board from your opponent
-  const orientation: Color = (opponentColor === 'white') !== flipped ? 'black' : 'white'
+  // White at the bottom, until games of an opponent playing White are loaded: then you play Black
+  const orientation: Color = (Boolean(opponent) && opponentColor === 'white') !== flipped ? 'black' : 'white'
 
   const toggleSpeed = (s: Speed) => {
     const next = new Set(speeds)
@@ -212,12 +276,12 @@ export default function App() {
           {ADS_ENABLED && (
             <button className="link-button" onClick={openPrivacySettings}>{t('footer.privacySettings')}</button>
           )}
-          <a className="support" href={SUPPORT_URL} target="_blank" rel="noreferrer">🍺 {t('support')}</a>
+          <a className="support" href={SUPPORT_URL} target="_blank" rel="noreferrer" onClick={() => track('support_click')}>🍺 <span className="support-text">{t('support')}</span></a>
         </nav>
       </header>
 
-      <main className="layout">
-        <aside className="left">
+      <main className={`layout tab-${mobileTab}`}>
+        <aside className="left m-panel m-search">
           <SearchPanel
             onStart={onStart}
             onGames={onGames}
@@ -235,7 +299,7 @@ export default function App() {
           <div className="board-row">
             {/* The bar keeps its space when the engine is off, so the board never changes size */}
             <EvalBar info={engineOn ? evalInfo : undefined} orientation={orientation} hidden={!engineOn} />
-            <Board fen={fen} lastMove={lastMove} orientation={orientation} bestMoves={bestMoves} onMove={onBoardMove} />
+            <Board fen={fen} lastMove={lastMove} orientation={orientation} shapes={shapes} onMove={onBoardMove} />
           </div>
           <div className="nav">
             <button onClick={() => setPly(0)} title={t('board.start')}>⏮</button>
@@ -254,43 +318,59 @@ export default function App() {
         </section>
 
         <aside className="right">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={engineOn}
-            className={`engine-toggle ${engineOn ? 'on' : ''}`}
-            onClick={() => setEngineOn(!engineOn)}
-          >
-            <span className="engine-toggle-label">{t('engine.title')}</span>
-            <span className="engine-toggle-track"><span className="engine-toggle-knob" /></span>
-            <span className="engine-toggle-state">{engineOn ? t('engine.onShort') : t('engine.offShort')}</span>
-          </button>
-          <MoveTable
-            moveNumber={moveNumber}
-            title={opponent ? t('columns.opponent', { name: opponent }) : t('columns.opponentGeneric')}
-            moves={opponentMoves}
-            prepared={prepared}
-            emptyText={games.length ? t('columns.noGames') : t('columns.loadFirst')}
-            onPlay={play}
-          />
-          <MoveTable
-            moveNumber={moveNumber}
-            title={t('columns.masters', { elo: mastersInfo?.min_elo ?? 2000 })}
-            subtitle={mastersSubtitle}
-            // While the next position loads, keep showing the previous moves (dimmed) so nothing jumps
-            moves={mastersInfo?.available ? mastersData?.moves ?? [] : []}
-            stale={mastersData !== null && mastersData.fen !== fen}
-            emptyText={mastersInfo?.available ? t('columns.noGames') : t('columns.mastersMissing')}
-            onPlay={play}
-          />
-          <RepertoireTable
-            moveNumber={moveNumber}
-            moves={repMoves}
-            active={repertoires.filter((r) => r.enabled).length}
-            total={repertoires.length}
-            onPlay={play}
-            onManage={() => setManaging(true)}
-          />
+          <div className="toggles">
+            <Switch label={t('engine.title')} on={engineOn}
+                    onChange={(on) => { if (on) track('engine_on'); setEngineOn(on) }} />
+          </div>
+          {/* Phones: one panel at a time */}
+          <nav className="mobile-tabs" role="tablist">
+            {(['search', 'opponent', 'masters', 'repertoire'] as MobileTab[]).map((tab) => (
+              <button key={tab} role="tab" aria-selected={mobileTab === tab}
+                      className={mobileTab === tab ? 'active' : ''} onClick={() => setMobileTab(tab)}>
+                {t(`tabs.${tab}`)}
+              </button>
+            ))}
+          </nav>
+          <div className="m-panel m-opponent">
+            <MoveTable
+              moveNumber={moveNumber}
+              title={opponent ? t('columns.opponent', { name: opponent }) : t('columns.opponentGeneric')}
+              titleExtra={<ArrowToggle on={opponentArrows} onChange={setOpponentArrows} />}
+              moves={opponentMoves}
+              prepared={prepared}
+              emptyText={games.length ? t('columns.noGames') : t('columns.loadFirst')}
+              onPlay={play}
+            />
+          </div>
+          <div className="m-panel m-masters">
+            <MoveTable
+              moveNumber={moveNumber}
+              title={t('columns.masters')}
+              titleExtra={bands && (
+                <select className="elo-select" value={mastersMinElo} title={t('columns.minElo')} aria-label={t('columns.minElo')}
+                        onChange={(e) => { const v = Number(e.target.value); setMastersMinElo(v); track('masters_min_elo', { elo: v }) }}>
+                  {MASTERS_LIMITS.map((elo) => <option key={elo} value={elo}>{elo}+</option>)}
+                </select>
+              )}
+              subtitle={mastersSubtitle}
+              // While the next position loads, keep showing the previous moves (dimmed) so nothing jumps
+              moves={mastersInfo?.available ? mastersData?.moves ?? [] : []}
+              stale={mastersData !== null && mastersData.key !== mastersKey}
+              emptyText={mastersInfo?.available ? t('columns.noGames') : t('columns.mastersMissing')}
+              onPlay={play}
+            />
+          </div>
+          <div className="m-panel m-repertoire">
+            <RepertoireTable
+              moveNumber={moveNumber}
+              moves={repMoves}
+              active={repertoires.filter((r) => r.enabled).length}
+              total={repertoires.length}
+              onPlay={play}
+              onManage={() => setManaging(true)}
+              titleExtra={<ArrowToggle on={repArrows} onChange={setRepArrows} />}
+            />
+          </div>
           <AdSlot variant="box" />
         </aside>
       </main>

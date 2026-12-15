@@ -3,6 +3,8 @@ import type { Game, MoveStat } from '../lib/types'
 
 interface Props {
   title: string
+  /** Shown to the right of the title, e.g. a filter. */
+  titleExtra?: React.ReactNode
   /** Small line under the title, e.g. what a database contains. */
   subtitle?: React.ReactNode
   /** The moves shown belong to the previous position while new ones load: dim them. */
@@ -39,13 +41,16 @@ function GameLine({ game }: { game: Game }) {
   )
 }
 
-export default function MoveTable({ title, subtitle, stale, compact, prepared, moveNumber, moves, emptyText, onPlay }: Props) {
+export default function MoveTable({ title, titleExtra, subtitle, stale, compact, prepared, moveNumber, moves, emptyText, onPlay }: Props) {
   const { t } = useTranslation()
   const total = moves.reduce((s, m) => s + m.games, 0)
 
   return (
     <section className={`card column ${compact ? 'compact' : ''}`}>
-      <h3>{title}</h3>
+      <div className="column-head">
+        <h3>{title}</h3>
+        {titleExtra}
+      </div>
       {subtitle && <p className="subtitle">{subtitle}</p>}
       {/* Fixed height, so the page never jumps when the number of moves changes */}
       <div className={`moves-wrap ${stale ? 'stale' : ''}`}>

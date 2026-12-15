@@ -5,6 +5,9 @@ import './index.css'
 import App from './App.tsx'
 import Privacy from './pages/Privacy.tsx'
 import Credits from './pages/Credits.tsx'
+import { initAnalytics } from './lib/analytics'
+
+initAnalytics()
 
 // Three pages, picked by the address: the app itself, /privacy and /credits
 const path = window.location.pathname.replace(/\/+$/, '')

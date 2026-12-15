@@ -6,7 +6,7 @@ import { streamChesscom } from './sources/chesscom'
 import { FETCH_IN_BROWSER } from '../config'
 
 export type { Period, Progress }
-export type Site = 'lichess' | 'chesscom'
+export type Site = 'lichess' | 'chesscom' | 'masters'
 
 /**
  * Streams a player's games. `onBatch` is called for every chunk that arrives, so the
@@ -26,6 +26,7 @@ export async function streamGames(
   onBatch: (games: Game[], progress: Progress) => void,
   signal: AbortSignal,
 ): Promise<{ capped: boolean }> {
+  if (site === 'masters') return streamMastersPlayer(username, period, since, color, onBatch, signal)
   if (FETCH_IN_BROWSER) {
     let received = 0
     const counting = (games: Game[], p: Progress) => {
@@ -86,10 +87,50 @@ async function streamGamesViaServer(
   throw new Error('Connection closed before all games arrived')
 }
 
+/** A player from our masters database (`key` from the search) as the opponent. */
+async function streamMastersPlayer(
+  key: string,
+  period: Period,
+  since: string | null,
+  color: Color,
+  onBatch: (games: Game[], progress: Progress) => void,
+  signal: AbortSignal,
+): Promise<{ capped: boolean }> {
+  const params = new URLSearchParams({ key, color, period })
+  if (period === 'custom' && since) params.set('since', since)
+  const res = await fetch(`/api/masters/player?${params}`, { signal })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.detail ?? `HTTP ${res.status}`)
+  }
+  const { games } = (await res.json()) as { games: Game[] }
+  onBatch(games, { loaded: games.length, percent: 100 })
+  return { capped: false }
+}
+
+export interface MastersPlayer {
+  key: string
+  name: string
+  fide: number | null
+  games: number
+  first_played: number | null
+  last_played: number | null
+  max_elo: number | null
+}
+
+/** Players in the masters database whose name matches what was typed. */
+export async function searchMastersPlayers(q: string, signal: AbortSignal): Promise<MastersPlayer[]> {
+  const res = await fetch(`/api/masters/players?${new URLSearchParams({ q })}`, { signal })
+  if (!res.ok) return []
+  return (await res.json()).players ?? []
+}
+
 export interface MastersInfo {
   available: boolean
   games?: number
   min_elo?: number
+  /** Games per rating limit, e.g. {"2000": 448000, "2200": 300000}. Missing on an old database. */
+  bands?: Record<string, number>
   first_date?: string
   last_date?: string
   source?: string
@@ -101,8 +142,8 @@ export async function fetchMastersInfo(): Promise<MastersInfo> {
   return res.ok ? res.json() : { available: false }
 }
 
-export async function fetchMasters(fen: string, signal: AbortSignal): Promise<MoveStat[]> {
-  const res = await fetch(`/api/masters?${new URLSearchParams({ fen })}`, { signal })
+export async function fetchMasters(fen: string, minElo: number, signal: AbortSignal): Promise<MoveStat[]> {
+  const res = await fetch(`/api/masters?${new URLSearchParams({ fen, min_elo: String(minElo) })}`, { signal })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return (await res.json()).moves
 }

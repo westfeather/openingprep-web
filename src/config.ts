@@ -13,4 +13,4 @@ export const CONTACT_EMAIL = 'westfeather1@gmail.com'  // where people can reach
 export const HOSTING_PROVIDER = 'STRATO AG (Germany)'
 /** Where the website's source code is published (needed because it includes GPL-licensed software). */
 export const SOURCE_CODE_URL = 'https://github.com/westfeather/openingprep-web' // make the repository public before sharing the site
-export const PRIVACY_LAST_UPDATED = '2026-12-13'
+export const PRIVACY_LAST_UPDATED = '2026-12-15'

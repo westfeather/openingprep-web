@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { track } from '../lib/analytics'
 import { fetchLichessStudy } from '../lib/api'
 import { indexPgn, type Repertoire } from '../lib/repertoire'
 import type { Color } from '../lib/types'
@@ -64,6 +65,7 @@ export default function RepertoireManager({ repertoires, onChange, onClose }: Pr
         addedAt: Date.now(),
       }
       onChange([...repertoires, rep])
+      track('repertoire_added', { source, side: finalSide })
       setMessage({
         kind: 'ok',
         text: t('rep.added', { name: rep.name, moves: check.positions, chapters: check.chapters })

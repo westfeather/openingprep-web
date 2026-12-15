@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { streamGames, type Period, type Progress, type Site } from '../lib/api'
+import { track } from '../lib/analytics'
+import { searchMastersPlayers, streamGames, type MastersPlayer, type Period, type Progress, type Site } from '../lib/api'
 import type { Color, Game, Speed } from '../lib/types'
 
 interface Props {
@@ -31,13 +32,64 @@ const yearAgo = () => new Date(Date.now() - 365 * 86400e3).toISOString().slice(0
 
 export default function SearchPanel({ onStart, onGames, opponentColor, onColorChange, speeds, onToggleSpeed, matching, pending }: Props) {
   const { t } = useTranslation()
-  const [site, setSite] = useState<Site>('lichess')
+  const [site, setSite] = useState<Site>('chesscom')
   const [username, setUsername] = useState('')
+  // Masters database: search by real name, pick a player from the suggestions
+  const [picked, setPicked] = useState<MastersPlayer | null>(null)
+  const [suggestions, setSuggestions] = useState<MastersPlayer[] | null>(null)
+  const [open, setOpen] = useState(false)
+  const [highlight, setHighlight] = useState(-1)
+  const [pickError, setPickError] = useState(false)
   const [period, setPeriod] = useState<Period>('year')
   const [since, setSince] = useState(yearAgo())
   // Each colour loads separately: the chosen colour first, the other one in the background.
   const [loads, setLoads] = useState<Record<Color, ColorLoad>>({ white: IDLE, black: IDLE })
   const abort = useRef<AbortController | null>(null)
+
+  const masters = site === 'masters'
+
+  useEffect(() => {
+    const q = username.trim()
+    if (!masters || q.length < 2 || picked?.name === username) {
+      setSuggestions(null)
+      return
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      searchMastersPlayers(q, controller.signal)
+        .then((list) => { setSuggestions(list); setHighlight(list.length ? 0 : -1) })
+        .catch(() => {})
+    }, 200)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [masters, username, picked])
+
+  function chooseSite(s: Site) {
+    if (s === site) return
+    setSite(s)
+    setUsername('')
+    setPicked(null)
+    setPickError(false)
+    // OTB games are few compared to online ones: look at all of them by default
+    if (s === 'masters') setPeriod('all')
+  }
+
+  function pick(p: MastersPlayer) {
+    setPicked(p)
+    setUsername(p.name)
+    setOpen(false)
+    setPickError(false)
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    const list = suggestions ?? []
+    if (!masters || !open || !list.length) return
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHighlight((h) => Math.min(list.length - 1, h + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlight((h) => Math.max(0, h - 1)) }
+    else if (e.key === 'Enter' && highlight >= 0) { e.preventDefault(); pick(list[highlight]) }
+    else if (e.key === 'Escape') setOpen(false)
+  }
+
+  const year = (ts: number | null) => (ts ? new Date(ts * 1000).getUTCFullYear() : '')
 
   const update = (c: Color, patch: Partial<ColorLoad>) =>
     setLoads((prev) => ({ ...prev, [c]: { ...prev[c], ...patch } }))
@@ -45,12 +97,20 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
   async function load(e: React.FormEvent) {
     e.preventDefault()
     const name = username.trim()
-    if (!name || speeds.size === 0) return
+    if (!name || (!masters && speeds.size === 0)) return
+    if (masters && picked?.name !== username) {
+      setPickError(true)
+      setOpen(true)
+      return
+    }
+    setOpen(false)
+    const id = masters ? picked!.key : name
     abort.current?.abort()
     const controller = (abort.current = new AbortController())
     onStart(name)
     setLoads({ white: IDLE, black: IDLE })
     const chosen = SPEEDS.filter((sp) => speeds.has(sp))
+    track('load_games', { site, period, color: opponentColor, speeds: chosen.join(',') })
     const order: Color[] = opponentColor === 'white' ? ['white', 'black'] : ['black', 'white']
 
     for (const c of order) {
@@ -61,7 +121,7 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
       update(c, { progress: { loaded: 0, percent: 0 }, status: null })
       let total = 0
       try {
-        const { capped } = await streamGames(site, name, period, since, chosen, c, (games, p) => {
+        const { capped } = await streamGames(site, id, period, since, chosen, c, (games, p) => {
           total = p.loaded
           onGames(games)
           update(c, { progress: p })
@@ -88,12 +148,40 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
     <section className="card">
       <h3>{t('search.title')}</h3>
       <form onSubmit={load} className="form">
-        <select value={site} onChange={(e) => setSite(e.target.value as Site)} aria-label={t('search.site')}>
-          <option value="lichess">Lichess</option>
-          <option value="chesscom">Chess.com</option>
-        </select>
-        <input value={username} onChange={(e) => setUsername(e.target.value)}
-               placeholder={t('search.usernamePlaceholder')} aria-label={t('search.username')} />
+        <div className="segmented sites" role="radiogroup" aria-label={t('search.site')}>
+          {(['chesscom', 'lichess', 'masters'] as Site[]).map((s) => (
+            <button type="button" key={s} role="radio" aria-checked={site === s}
+                    className={site === s ? 'active' : ''} onClick={() => chooseSite(s)}>
+              {t(`search.sites.${s}`)}
+            </button>
+          ))}
+        </div>
+        <div className="search-box">
+          <input value={username}
+                 onChange={(e) => { setUsername(e.target.value); setOpen(true); setPickError(false) }}
+                 onFocus={() => setOpen(true)}
+                 onBlur={() => setTimeout(() => setOpen(false), 150)}
+                 onKeyDown={onKeyDown}
+                 placeholder={t(masters ? 'search.namePlaceholder' : 'search.usernamePlaceholder')}
+                 aria-label={t('search.username')} autoComplete="off" spellCheck={false} />
+          {masters && open && suggestions && (
+            <ul className="suggestions" role="listbox">
+              {suggestions.length === 0 && <li className="muted hint">{t('search.noPlayers')}</li>}
+              {suggestions.map((p, i) => (
+                <li key={p.key} role="option" aria-selected={i === highlight} className={i === highlight ? 'active' : ''}
+                    onMouseDown={(e) => { e.preventDefault(); pick(p) }} onMouseEnter={() => setHighlight(i)}>
+                  <span className="s-name">{p.name}</span>
+                  <span className="s-detail muted">
+                    {t('search.playerGames', { count: p.games })}
+                    {p.first_played ? ` · ${year(p.first_played)}–${year(p.last_played)}` : ''}
+                    {p.max_elo ? ` · max ${p.max_elo}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {pickError && <p className="status error">{t('search.pickPlayer')}</p>}
         <div className="inline-field">
           <span>{t('search.opponentPlays')}</span>
           <div className="segmented">
@@ -104,6 +192,9 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
             ))}
           </div>
         </div>
+        {masters ? (
+          <p className="muted small">{t('search.otbOnly')}</p>
+        ) : (
         <div className="filter">
           <span>{t('filters.speeds')}</span>
           <div className="chips">
@@ -115,6 +206,7 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
             ))}
           </div>
         </div>
+        )}
         <label>
           {t('search.period')}
           <select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
@@ -133,7 +225,7 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
         {loading ? (
           <button type="button" className="secondary" onClick={() => abort.current?.abort()}>{t('search.cancel')}</button>
         ) : (
-          <button type="submit" disabled={speeds.size === 0}>{t('search.load')}</button>
+          <button type="submit" disabled={!masters && speeds.size === 0}>{t('search.load')}</button>
         )}
       </form>
 

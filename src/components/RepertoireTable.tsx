@@ -8,15 +8,20 @@ interface Props {
   total: number
   onPlay: (san: string) => void
   onManage: () => void
+  /** Shown to the right of the title, e.g. the arrows button. */
+  titleExtra?: React.ReactNode
 }
 
 /** Third column: what your own repertoire says in this position. */
-export default function RepertoireTable({ moveNumber, moves, active, total, onPlay, onManage }: Props) {
+export default function RepertoireTable({ moveNumber, moves, active, total, onPlay, onManage, titleExtra }: Props) {
   const { t } = useTranslation()
   const yours = moves.some((m) => m.yours)
   return (
     <section className="card column">
-      <h3>{t('columns.repertoire')}</h3>
+      <div className="column-head">
+        <h3>{t('columns.repertoire')}</h3>
+        {titleExtra}
+      </div>
       <p className="subtitle">
         {total === 0 ? t('rep.none') : t('rep.active', { active, total })}{' · '}
         <button className="link-button" onClick={onManage}>{t('rep.manage')}</button>
