@@ -1,3 +1,12 @@
+/* Outfit (SIL Open Font License), only for the logo; served from our own site */
+@font-face {
+  font-family: 'Outfit';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('./assets/fonts/outfit-latin-700-normal.woff2') format('woff2');
+}
+
 :root {
   --bg: #161512;
   --panel: #262421;
@@ -28,7 +37,10 @@ button, input, select { font: inherit; color: inherit; }
 .header { display: flex; align-items: center; justify-content: space-between; padding: 8px 0 12px; }
 .brand { display: flex; align-items: baseline; gap: 10px; }
 .brand strong { font-size: 20px; }
-.logo { font-size: 24px; color: var(--accent); }
+.logo-mark { display: inline-flex; align-items: center; gap: 0.3em; font-family: 'Outfit', system-ui, sans-serif; font-weight: 700; font-size: 22px; line-height: 1; color: var(--text); letter-spacing: -0.01em; }
+.logo-prep { color: var(--accent); }
+.brand-title { margin: 0; font-size: inherit; font-weight: inherit; }
+.brand { align-items: center; }
 .support {
   background: #ffdd00; color: #1a1a1a; text-decoration: none; font-weight: 600;
   padding: 8px 14px; border-radius: 8px;
@@ -286,7 +298,7 @@ a.brand { color: var(--text); text-decoration: none; }
 @media (max-width: 760px) {
   .app { padding: 0 8px 12px; }
   .header { padding: 6px 0 8px; gap: 8px; }
-  .brand strong { font-size: 17px; }
+  .logo-mark { font-size: 19px; }
   .header-links { gap: 10px; font-size: 12px; }
   .support { padding: 6px 10px; }
   .support-text { display: none; }
@@ -341,3 +353,41 @@ a.brand { color: var(--text); text-decoration: none; }
 .s-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s-detail { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .segmented.sites button + button { border-left: 0; }
+
+/* Find an account by real name */
+.search-tabs { margin-bottom: 12px; }
+.find-link { margin: -4px 0 0; }
+.find { display: flex; flex-direction: column; gap: 10px; }
+.find .muted.small { margin: 0; }
+.find-step { display: flex; align-items: center; gap: 8px; }
+.spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.find-results { display: flex; flex-direction: column; gap: 8px; }
+.find-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.find-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.find-user { font-weight: 700; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.find-user:hover { text-decoration: underline; }
+.find-title { color: #e0a23c; margin-right: 4px; }
+.find-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+.find-score.high { color: var(--accent); }
+.find-score.mid { color: #e0a23c; }
+.find-score.low { color: var(--muted); }
+.find-reasons { margin: 0; padding-left: 16px; font-size: 12px; color: var(--muted); }
+.find-use { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 7px; font-weight: 600; }
+.site-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+.site-badge.lichess { background: #e8e6e3; color: #161512; }
+.site-badge.chesscom { background: #81b64c; color: #10140b; }
+.find .row select, .find .row input { flex: none; width: 100%; }
+.beta-badge { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; background: #e0a23c; color: #161512; vertical-align: middle; }
+.find-beta { margin: 0; font-size: 12px; line-height: 1.4; color: #e8c98f; background: rgba(224, 162, 60, 0.1); border: 1px solid rgba(224, 162, 60, 0.35); border-radius: 6px; padding: 7px 9px; }
+
+/* Opening name of the current line */
+.opening-name { min-height: 20px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opening-name .eco { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Cloud eval per opponent move */
+.moves td.eval { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+.moves td.eval.dubious { color: #e0a23c; }
+.moves td.eval.bad { color: #e5604d; font-weight: 600; }
+.eval-mark { margin-left: 2px; font-weight: 700; }
+.moves td.eval.blunder { color: #ff4d3a; font-weight: 800; }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import FindAccount from './FindAccount'
 import { track } from '../lib/analytics'
 import { searchMastersPlayers, streamGames, type MastersPlayer, type Period, type Progress, type Site } from '../lib/api'
 import type { Color, Game, Speed } from '../lib/types'
@@ -33,6 +34,8 @@ const yearAgo = () => new Date(Date.now() - 365 * 86400e3).toISOString().slice(0
 export default function SearchPanel({ onStart, onGames, opponentColor, onColorChange, speeds, onToggleSpeed, matching, pending }: Props) {
   const { t } = useTranslation()
   const [site, setSite] = useState<Site>('chesscom')
+  /** Load games, or find an account from a real name */
+  const [mode, setMode] = useState<'load' | 'find'>('load')
   const [username, setUsername] = useState('')
   // Masters database: search by real name, pick a player from the suggestions
   const [picked, setPicked] = useState<MastersPlayer | null>(null)
@@ -146,7 +149,18 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
 
   return (
     <section className="card">
-      <h3>{t('search.title')}</h3>
+      <div className="tabs search-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={mode === 'load'} className={mode === 'load' ? 'active' : ''} onClick={() => setMode('load')}>
+          {t('search.title')}
+        </button>
+        <button type="button" role="tab" aria-selected={mode === 'find'} className={mode === 'find' ? 'active' : ''} onClick={() => setMode('find')}>
+          {t('find.tab')} <span className="beta-badge">{t('find.beta')}</span>
+        </button>
+      </div>
+      {mode === 'find' ? (
+        <FindAccount onUse={(s, u) => { setSite(s); setUsername(u); setPicked(null); setPickError(false); setMode('load') }} />
+      ) : (
+      <>
       <form onSubmit={load} className="form">
         <div className="segmented sites" role="radiogroup" aria-label={t('search.site')}>
           {(['chesscom', 'lichess', 'masters'] as Site[]).map((s) => (
@@ -182,6 +196,12 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
           )}
         </div>
         {pickError && <p className="status error">{t('search.pickPlayer')}</p>}
+        {!masters && (
+          <p className="muted small find-link">
+            {t('find.linkText')}{' '}
+            <button type="button" className="link-button" onClick={() => setMode('find')}>{t('find.linkAction')}</button>
+          </p>
+        )}
         <div className="inline-field">
           <span>{t('search.opponentPlays')}</span>
           <div className="segmented">
@@ -241,6 +261,8 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
           {t('filters.matching', { count: matching })}
           {pending > 0 && ` · ${t('filters.processing', { count: pending })}`}
         </p>
+      )}
+      </>
       )}
     </section>
   )

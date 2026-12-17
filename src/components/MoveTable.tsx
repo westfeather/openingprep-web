@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Game, MoveStat } from '../lib/types'
+import { formatEval, pawns, type MoveEvals } from '../lib/cloudEval'
 
 interface Props {
   title: string
@@ -18,6 +19,10 @@ interface Props {
   moves: MoveStat[]
   emptyText: string
   onPlay: (san: string) => void
+  /** Cloud evaluations per move (opponent column), with how much each move gives away. */
+  evals?: MoveEvals
+  /** Side to move in this position, to judge moves from the mover's view. */
+  turn?: 'w' | 'b'
 }
 
 const pct = (n: number, total: number) => (total ? Math.round((100 * n) / total) : 0)
@@ -41,7 +46,27 @@ function GameLine({ game }: { game: Game }) {
   )
 }
 
-export default function MoveTable({ title, titleExtra, subtitle, stale, compact, prepared, moveNumber, moves, emptyText, onPlay }: Props) {
+/** Eval after the move, coloured by how much it gives away compared with the best move. */
+function EvalCell({ evals, san, turn }: { evals: MoveEvals; san: string; turn: 'w' | 'b' }) {
+  const { t } = useTranslation()
+  if (!evals.after.has(san)) return <td className="num eval muted">…</td>
+  const e = evals.after.get(san)!
+  const best = pawns(evals.here ?? null), now = pawns(e)
+  let cls = '', mark = ''
+  if (best !== null && now !== null) {
+    const loss = (turn === 'w' ? best - now : now - best) // pawns the mover gives away
+    if (loss >= 1.2) { cls = 'blunder'; mark = '??' }
+    else if (loss >= 0.8) { cls = 'bad'; mark = '?' }
+    else if (loss >= 0.4) { cls = 'dubious'; mark = '?!' }
+  }
+  return (
+    <td className={`num eval ${cls}`} title={e ? (mark ? t('columns.evalLoss') : undefined) : t('columns.noEval')}>
+      {formatEval(e)}{mark && <span className="eval-mark">{mark}</span>}
+    </td>
+  )
+}
+
+export default function MoveTable({ title, titleExtra, subtitle, stale, compact, prepared, moveNumber, moves, emptyText, onPlay, evals, turn }: Props) {
   const { t } = useTranslation()
   const total = moves.reduce((s, m) => s + m.games, 0)
 
@@ -62,6 +87,7 @@ export default function MoveTable({ title, titleExtra, subtitle, stale, compact,
               <tr>
                 <th>{t('columns.move')}</th>
                 <th className="num">{t('columns.games')}</th>
+                {evals && <th className="num" title={t('columns.evalHint')}>{t('columns.eval')}</th>}
                 <th>{t('columns.result')}</th>
               </tr>
             </thead>
@@ -80,6 +106,7 @@ export default function MoveTable({ title, titleExtra, subtitle, stale, compact,
                     <td className="num">
                       {m.games} <span className="muted">({pct(m.games, total)}%)</span>
                     </td>
+                    {evals && <EvalCell evals={evals} san={m.san} turn={turn ?? 'w'} />}
                     <td>
                       {m.games === 1 ? <GameLine game={m.game} /> : (
                         <div className="bar">

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { SITE_NAME } from '../config'
+import Logo from '../components/Logo'
 
 /** Simple page shell for the privacy and credits pages. */
 export default function LegalLayout({ title, children }: { title: string; children: ReactNode }) {
@@ -7,8 +7,7 @@ export default function LegalLayout({ title, children }: { title: string; childr
     <div className="app legal">
       <header className="header">
         <a className="brand" href="/">
-          <span className="logo">♞</span>
-          <strong>{SITE_NAME}</strong>
+          <Logo />
         </a>
         <a href="/" className="back-link">← Back to the app</a>
       </header>

@@ -164,3 +164,54 @@ export async function fetchLichessStudy(ref: string): Promise<string> {
   }
   return res.text()
 }
+
+export interface FoundAccount {
+  site: 'lichess' | 'chesscom'
+  username: string
+  url: string
+  real_name: string | null
+  country: string | null
+  location: string | null
+  title: string | null
+  score: number
+  reasons: string[]
+}
+
+export interface FindResult {
+  candidates: FoundAccount[]
+  fide: { name: string; federation: string; standard: number | null; year: number | null; title: string | null } | null
+  web: boolean
+}
+
+/** Searches Lichess / Chess.com accounts for a real name (on our server). `onStep` tells what it is doing. */
+export async function findAccount(
+  name: string, country: string, rating: string, onStep: (text: string) => void,
+  onPartial: (candidates: FoundAccount[]) => void, signal: AbortSignal,
+): Promise<FindResult> {
+  const params = new URLSearchParams({ name })
+  if (country) params.set('country', country)
+  if (rating) params.set('rating', rating)
+  const res = await fetch(`/api/find-account?${params}`, { signal })
+  if (!res.ok || !res.body) {
+    const body = await res.json().catch(() => null)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : `HTTP ${res.status}`)
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? ''
+    for (const line of lines) {
+      if (!line.trim()) continue
+      const msg = JSON.parse(line)
+      if (msg.type === 'step') onStep(msg.text)
+      else if (msg.type === 'partial') onPartial(msg.candidates)
+      else if (msg.type === 'error') throw new Error(msg.detail)
+      else if (msg.type === 'result') return msg as FindResult
+    }
+  }
+  throw new Error('Connection closed before the search finished')
+}

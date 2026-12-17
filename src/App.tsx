@@ -11,11 +11,14 @@ import RepertoireManager from './components/RepertoireManager'
 import { buildIndex, loadRepertoires, repertoireAt, saveRepertoires, type Repertoire } from './lib/repertoire'
 import type { EngineInfo } from './lib/engine'
 import AdSlot from './components/AdSlot'
+import Logo from './components/Logo'
 import { buildTree, movesAt, type PreparedGame } from './lib/tree'
 import { fetchMasters, fetchMastersInfo, type MastersInfo } from './lib/api'
 import type { Color, Game, MoveStat, Speed } from './lib/types'
 import { track } from './lib/analytics'
 import { engineArrows, moveArrows } from './lib/arrows'
+import { loadOpenings, openingFor } from './lib/openings'
+import { useCloudEvals } from './lib/cloudEval'
 import { ADS_ENABLED, SITE_NAME, SUPPORT_URL } from './config'
 
 /** Reopens Google's consent message (when ads run with Google's certified consent tool). */
@@ -144,15 +147,23 @@ export default function App() {
   const tree = useMemo(() => buildTree(filtered), [filtered])
 
   // Replay the line up to the current ply
-  const { fen, lastMove, sanList } = useMemo(() => {
+  const { fen, lastMove, sanList, fens } = useMemo(() => {
     const chess = new Chess()
     let last: [string, string] | undefined
+    const fens: string[] = []
     for (const san of line.slice(0, ply)) {
       const m = chess.move(san)
       last = [m.from, m.to]
+      fens.push(chess.fen())
     }
-    return { fen: chess.fen(), lastMove: last, sanList: line.slice(0, ply) }
+    return { fen: chess.fen(), lastMove: last, sanList: line.slice(0, ply), fens }
   }, [line, ply])
+
+  // Opening name of the current line (table loads in the background on first use)
+  const [openingsReady, setOpeningsReady] = useState(false)
+  useEffect(() => { loadOpenings().then(() => setOpeningsReady(true)).catch(() => {}) }, [])
+  const opening = useMemo(() => (openingsReady ? openingFor(fens) : null), [openingsReady, fens])
+
 
   const play = useCallback((san: string) => {
     try {
@@ -251,6 +262,9 @@ export default function App() {
   ], [opponentArrows, repArrows, engineOn, fen, opponentMoves, repMoves, bestMoves])
   const [, turn, , , , fullmove] = fen.split(' ')
   const moveNumber = turn === 'w' ? `${fullmove}.` : `${fullmove}…`
+  // Cloud evals for the opponent's most played moves here (top 6, fetched one at a time)
+  const evalSans = useMemo(() => opponentMoves.slice(0, 6).map((m) => m.san), [opponentMoves])
+  const evals = useCloudEvals(fen, evalSans, evalSans.length > 0)
   // You sit on the other side of the board from your opponent
   // White at the bottom, until games of an opponent playing White are loaded: then you play Black
   const orientation: Color = (Boolean(opponent) && opponentColor === 'white') !== flipped ? 'black' : 'white'
@@ -266,8 +280,7 @@ export default function App() {
     <div className={`app ${ADS_ENABLED ? '' : 'no-ads'}`}>
       <header className="header">
         <div className="brand">
-          <span className="logo">♞</span>
-          <strong>{SITE_NAME}</strong>
+          <h1 className="brand-title" aria-label={SITE_NAME}><Logo /></h1>
           <span className="muted tagline">{t('tagline')}</span>
         </div>
         <nav className="header-links">
@@ -307,6 +320,9 @@ export default function App() {
             <button onClick={() => setPly(Math.min(line.length, ply + 1))} title={t('board.forward')}>▶</button>
             <button onClick={() => setFlipped(!flipped)} title={t('board.flip')}>⇅</button>
           </div>
+          <div className="opening-name" title={opening ? `${opening.eco} ${opening.name}` : undefined}>
+            {opening ? <><span className="eco">{opening.eco}</span> {opening.name}</> : ply === 0 ? t('board.startPosition') : ''}
+          </div>
           <div className="line" aria-label={t('board.line')}>
             {sanList.map((san, i) => (
               <button key={i} className="ply" onClick={() => setPly(i + 1)}>
@@ -338,6 +354,8 @@ export default function App() {
               titleExtra={<ArrowToggle on={opponentArrows} onChange={setOpponentArrows} />}
               moves={opponentMoves}
               prepared={prepared}
+              evals={opponentMoves.length ? evals : undefined}
+              turn={turn as 'w' | 'b'}
               emptyText={games.length ? t('columns.noGames') : t('columns.loadFirst')}
               onPlay={play}
             />

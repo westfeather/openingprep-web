@@ -31,6 +31,16 @@ export default function Privacy() {
         They are never written to disk.
       </p>
 
+      <h3>Finding an account by name</h3>
+      <p>
+        When you use “Find account”, the name, country and rating you type are sent to our server. To find matching
+        accounts, our server looks up that name on Lichess, Chess.com and the FIDE rating list (through Lichess), and
+        can search the web for it with <a href="https://tavily.com" target="_blank" rel="noreferrer">Tavily</a>, a
+        search service based in the United States, which then receives the name you searched for. We only use
+        publicly visible information, show it to you and don't store the searches or the results. To prevent abuse,
+        your IP address is kept in our server's memory for at most an hour to count how often you search.
+      </p>
+
       <h3>Masters database</h3>
       <p>
         To show what strong players play, the positions on your board are sent to our server. These lookups are
@@ -85,7 +95,7 @@ export default function Privacy() {
       <h2>Hosting</h2>
       <p>
         The site runs on a server of {HOSTING_PROVIDER}, which processes data only on our behalf. Data is not
-        transferred outside the European Union by us.
+        transferred outside the European Union by us, except the names sent to Tavily for a web search (see above).
       </p>
 
       <h2>Legal basis</h2>

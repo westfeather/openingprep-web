@@ -44,6 +44,12 @@ export default function Credits() {
           <a href="https://github.com/lichess-org/chessground" {...ext}>chessground</a> chessboard by Lichess,
           licensed under GPL-3.0-or-later, with the “cburnett” piece set by Colin M.L. Burnett.
         </li>
+        <li>
+          Opening names come from the <a href="https://github.com/lichess-org/chess-openings" {...ext}>Lichess chess-openings</a> list (CC0, public domain).
+        </li>
+        <li>
+          The logo uses the <a href="https://github.com/Outfitio/Outfit-Fonts" {...ext}>Outfit</a> typeface (SIL Open Font License 1.1).
+        </li>
         <li><a href="https://github.com/jhlywa/chess.js" {...ext}>chess.js</a> (BSD-2-Clause) for move rules.</li>
         <li><a href="https://react.dev" {...ext}>React</a> and <a href="https://www.i18next.com" {...ext}>i18next</a> (MIT).</li>
         <li>
