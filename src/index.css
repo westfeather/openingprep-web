@@ -391,3 +391,90 @@ a.brand { color: var(--text); text-decoration: none; }
 .moves td.eval.bad { color: #e5604d; font-weight: 600; }
 .eval-mark { margin-left: 2px; font-weight: 700; }
 .moves td.eval.blunder { color: #ff4d3a; font-weight: 800; }
+
+/* Board coordinates: inside the squares at every board size
+   (chessground's defaults use fixed pixel offsets that drift on small boards) */
+.board.cg-wrap coords { font-size: clamp(9px, 2.4vmin, 12px); font-weight: 600; opacity: 0.85; }
+.board.cg-wrap coords.ranks { left: 0; top: 0; width: auto; height: 100%; }
+.board.cg-wrap coords.ranks coord { transform: none; display: block; line-height: 1; padding: 2px 0 0 3px; }
+.board.cg-wrap coords.files { left: 0; bottom: 0; width: 100%; height: auto; }
+.board.cg-wrap coords.files coord { display: block; line-height: 1; text-align: right; padding: 0 3px 2px 0; }
+.find input[list][aria-invalid="true"] { border-color: #e0a23c; }
+
+/* ================================================================ calm look
+   Fewer boxes and borders, one accent colour, quiet secondary buttons. */
+.support {
+  background: transparent; color: var(--muted); font-weight: 500;
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px;
+}
+.support:hover { color: var(--text); border-color: var(--muted); filter: none; }
+
+/* Panels: flat, no outline */
+.card { border-color: transparent; }
+.engine-toggle { border-color: transparent; }
+
+/* Board buttons: borderless, light */
+.nav button { background: transparent; border-color: transparent; color: var(--muted); }
+.nav button:hover { background: var(--panel); color: var(--text); }
+
+/* Tabs: underline instead of boxes */
+.tabs, .mobile-tabs { gap: 0; border-bottom: 1px solid var(--border); }
+.tabs button, .mobile-tabs button {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important;
+  border-bottom: 2px solid transparent !important; margin-bottom: -1px; color: var(--muted);
+}
+.tabs button.active, .mobile-tabs button.active { border-bottom-color: var(--accent) !important; color: var(--text) !important; }
+
+/* Site buttons (Chess.com / Lichess / Masters): quiet until chosen */
+.segmented button { color: var(--muted); }
+.segmented button.active { color: var(--text); }
+
+/* Arrows buttons: text only */
+.arrow-toggle { border-color: transparent; padding: 3px 6px; }
+.arrow-toggle.on { background: transparent; border-color: transparent; }
+
+/* Inputs: blend in with the panel */
+input, select, textarea { background: var(--bg); border-color: var(--panel-2); }
+
+/* Choices: chosen = light background, no green fill (green is kept for the main button) */
+.segmented button.active { background: var(--panel-2); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--muted); }
+.chip.on { background: var(--panel-2) !important; color: var(--text) !important; border-color: var(--muted) !important; }
+
+/* Native date picker & other form widgets: dark, so their icons are visible */
+:root { color-scheme: dark; }
+
+/* Repertoire dialog: grouped by colour, clear on/off */
+.rep-group { margin-top: 12px; }
+.rep-group h4 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.rep-group .rep-list { margin: 0; }
+.rep-list li { gap: 12px; padding: 8px 10px; }
+.rep-list li .rep-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rep-list li.off .rep-name { color: var(--muted); font-weight: 400; text-decoration: none; }
+.rep-move { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.mini-switch { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font-size: 12px; }
+.mini-switch-track { position: relative; width: 32px; height: 18px; border-radius: 9px; background: var(--border); transition: background 0.2s; flex-shrink: 0; }
+.mini-switch-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 0.2s; }
+.mini-switch.on .mini-switch-track { background: var(--accent); }
+.mini-switch.on .mini-switch-knob { transform: translateX(14px); background: #fff; }
+.mini-switch.on .mini-switch-state { color: var(--accent); }
+.mini-switch-state { width: 22px; text-align: left; }
+
+/* Quick White / Black switches in the repertoire column */
+.rep-sides { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; }
+.rep-sides .link-button { margin-left: auto; font-size: 12px; }
+.side-toggle { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.side-toggle.on { border-color: var(--muted); color: var(--text); background: var(--panel-2); }
+.side-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--muted); }
+.side-dot.white { background: #f0eee9; }
+.side-dot.black { background: #111; }
+.side-toggle:not(.on) .side-dot { opacity: 0.4; }
+input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.9; cursor: pointer; }
+
+/* Problem with the name field (empty, or no such account) */
+.field-error { margin: -4px 0 0; color: #e5604d; font-size: 12px; font-weight: 600; }
+input[aria-invalid="true"] { border-color: #e5604d; }
+
+/* Selected choices: green outline instead of white */
+.segmented button.active { box-shadow: inset 0 0 0 1px var(--accent); }
+.chip.on { border-color: var(--accent) !important; }
+.side-toggle.on { border-color: var(--accent); }

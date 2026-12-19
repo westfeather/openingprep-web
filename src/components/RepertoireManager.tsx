@@ -64,7 +64,8 @@ export default function RepertoireManager({ repertoires, onChange, onClose }: Pr
         source,
         addedAt: Date.now(),
       }
-      onChange([...repertoires, rep])
+      // A new repertoire is switched on, so those of the other colour go off
+      onChange([...repertoires.map((r) => (r.side !== rep.side ? { ...r, enabled: false } : r)), rep])
       track('repertoire_added', { source, side: finalSide })
       setMessage({
         kind: 'ok',
@@ -82,7 +83,13 @@ export default function RepertoireManager({ repertoires, onChange, onClose }: Pr
     }
   }
 
-  const toggle = (id: string) => onChange(repertoires.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)))
+  // Only one colour at a time: switching a repertoire on switches those of the other colour off
+  const toggle = (id: string) => {
+    const target = repertoires.find((r) => r.id === id)
+    if (!target) return
+    const on = !target.enabled
+    onChange(repertoires.map((r) => (r.id === id ? { ...r, enabled: on } : on && r.side !== target.side ? { ...r, enabled: false } : r)))
+  }
   const remove = (rep: Repertoire) => {
     if (window.confirm(t('rep.confirmRemove', { name: rep.name }))) onChange(repertoires.filter((r) => r.id !== rep.id))
   }
@@ -97,26 +104,33 @@ export default function RepertoireManager({ repertoires, onChange, onClose }: Pr
         </div>
         <p className="muted small">{t('rep.privacy')}</p>
 
-        {repertoires.length > 0 && (
-          <ul className="rep-list">
-            {repertoires.map((r) => (
-              <li key={r.id} className={r.enabled ? '' : 'off'}>
-                <label className="rep-name">
-                  <input type="checkbox" checked={r.enabled} onChange={() => toggle(r.id)} />
-                  <span>{r.name}</span>
-                </label>
-                <div className="segmented small-seg">
-                  {(['white', 'black'] as Color[]).map((c) => (
-                    <button type="button" key={c} className={r.side === c ? 'active' : ''} onClick={() => setRepSide(r.id, c)}>
-                      {t(`filters.${c}`)}
+        {(['white', 'black'] as Color[]).map((c) => {
+          const group = repertoires.filter((r) => r.side === c)
+          if (group.length === 0) return null
+          const other: Color = c === 'white' ? 'black' : 'white'
+          return (
+            <div key={c} className="rep-group">
+              <h4>{t(c === 'white' ? 'rep.asWhite' : 'rep.asBlack')}</h4>
+              <ul className="rep-list">
+                {group.map((r) => (
+                  <li key={r.id} className={r.enabled ? '' : 'off'}>
+                    <button type="button" role="switch" aria-checked={r.enabled} className={`mini-switch ${r.enabled ? 'on' : ''}`}
+                            onClick={() => toggle(r.id)} aria-label={r.name}>
+                      <span className="mini-switch-track"><span className="mini-switch-knob" /></span>
+                      <span className="mini-switch-state">{r.enabled ? t('rep.on') : t('rep.off')}</span>
                     </button>
-                  ))}
-                </div>
-                <button className="icon-button" onClick={() => remove(r)} title={t('rep.remove')}>🗑</button>
-              </li>
-            ))}
-          </ul>
-        )}
+                    <span className="rep-name" title={r.name}>{r.name}</span>
+                    <button type="button" className="link-button rep-move" onClick={() => setRepSide(r.id, other)}
+                            title={t('rep.moveToHint')}>
+                      {t(other === 'white' ? 'rep.moveToWhite' : 'rep.moveToBlack')}
+                    </button>
+                    <button className="icon-button" onClick={() => remove(r)} title={t('rep.remove')} aria-label={t('rep.remove')}>🗑</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
 
         <h3>{t('rep.addTitle')}</h3>
         <div className="tabs">

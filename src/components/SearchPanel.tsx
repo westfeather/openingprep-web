@@ -43,6 +43,8 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(-1)
   const [pickError, setPickError] = useState(false)
+  /** Message right under the name field: empty name, or an account that doesn't exist */
+  const [nameError, setNameError] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>('year')
   const [since, setSince] = useState(yearAgo())
   // Each colour loads separately: the chosen colour first, the other one in the background.
@@ -100,13 +102,18 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
   async function load(e: React.FormEvent) {
     e.preventDefault()
     const name = username.trim()
-    if (!name || (!masters && speeds.size === 0)) return
+    if (!name) {
+      setNameError(t(masters ? 'search.enterPlayer' : 'search.enterUsername'))
+      return
+    }
+    if (!masters && speeds.size === 0) return
     if (masters && picked?.name !== username) {
       setPickError(true)
       setOpen(true)
       return
     }
     setOpen(false)
+    setNameError(null)
     const id = masters ? picked!.key : name
     abort.current?.abort()
     const controller = (abort.current = new AbortController())
@@ -132,6 +139,13 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
         update(c, { progress: null, status: { kind: 'ok', text: t(capped ? 'search.capped' : 'search.loaded', { count: total, username: name, color: t(`filters.${c}`) }) } })
       } catch (err) {
         const aborted = (err as Error).name === 'AbortError'
+        // An account that doesn't exist: say so at the name field, and stop (the other colour would fail too)
+        if (!aborted && /not found/i.test((err as Error).message)) {
+          setNameError(t('search.invalidUsername'))
+          update(c, { progress: null, status: null })
+          controller.abort()
+          return
+        }
         update(c, {
           progress: null,
           status: aborted
@@ -172,7 +186,8 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
         </div>
         <div className="search-box">
           <input value={username}
-                 onChange={(e) => { setUsername(e.target.value); setOpen(true); setPickError(false) }}
+                 onChange={(e) => { setUsername(e.target.value); setOpen(true); setPickError(false); setNameError(null) }}
+                 aria-invalid={nameError !== null}
                  onFocus={() => setOpen(true)}
                  onBlur={() => setTimeout(() => setOpen(false), 150)}
                  onKeyDown={onKeyDown}
@@ -196,6 +211,7 @@ export default function SearchPanel({ onStart, onGames, opponentColor, onColorCh
           )}
         </div>
         {pickError && <p className="status error">{t('search.pickPlayer')}</p>}
+        {nameError && <p className="field-error" role="alert">{nameError}</p>}
         {!masters && (
           <p className="muted small find-link">
             {t('find.linkText')}{' '}

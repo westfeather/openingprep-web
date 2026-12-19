@@ -382,8 +382,9 @@ export default function App() {
             <RepertoireTable
               moveNumber={moveNumber}
               moves={repMoves}
-              active={repertoires.filter((r) => r.enabled).length}
-              total={repertoires.length}
+              repertoires={repertoires}
+              // Only one colour at a time: switching one on switches the other off (both off is fine)
+              onToggleSide={(side, on) => updateRepertoires(repertoires.map((r) => (r.side === side ? { ...r, enabled: on } : on ? { ...r, enabled: false } : r)))}
               onPlay={play}
               onManage={() => setManaging(true)}
               titleExtra={<ArrowToggle on={repArrows} onChange={setRepArrows} />}
